@@ -1,0 +1,76 @@
+service:
+  flush: 1
+  log_level: info
+
+
+pipeline:
+  inputs:
+    - name: tail
+      path: your/path/to/myApp.json
+      tag: Log
+      refresh_interval: 5
+      rotate_wait: 15
+      db: ./fluentbit-offset.db
+      processors:
+        logs:
+          - name: content_modifier
+            action: delete
+            key: "@timestamp"
+          - name: content_modifier
+            action: delete
+            key: "@version"
+          - name: content_modifier
+            action: delete
+            key: "logger_name"
+          - name: content_modifier
+            action: delete
+            key: "thread_name"
+          - name: content_modifier
+            action: delete
+            key: "level"
+          - name: content_modifier
+            action: delete
+            key: "level_value"
+      parser: json
+    - name: mem
+      tag: ServerMem
+    - name: cpu
+      tag: ServerCpu
+      
+  filters:
+    - name: nest
+      match: '*'
+      Operation: lift
+      Nested_under: message
+
+  outputs:
+    - name: influxdb
+      match: "*"
+      host: us-east-1-1.aws.cloud2.influxdata.com
+      port: 443
+      tls: On
+      tls.verify: On
+      bucket: AlbumStore
+      org: your_org_name
+      http_token: $INFLUXDB_TOKEN
+      tag_keys: source Operation measurement success
+      Sequence_Tag: off
+    - name: stdout
+      match: "*"
+
+
+parsers:
+  - name: log_json_message
+    format: regex
+    regex: '^.*"message":"\{(?<logmsg>.*)\}".*$'
+    Decode_Field: json source
+    time_key: time
+    time_format: '%Y-%m-%dT%H:%M:%S.%L%z'
+
+  - name: json
+    format: json
+    Decode_Field_As: json message
+    time_key: "@timestamp"
+    Time_Regex:  '^(?<time>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))'
+    Time_Format: '%Y-%m-%dT%H:%M:%S.%L%z'
+    time_keep: On

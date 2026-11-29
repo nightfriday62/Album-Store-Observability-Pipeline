@@ -1,0 +1,23 @@
+<configuration>
+
+    <appender name="ROLLING" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${HOME}/CS6650Project/myApp.json</file>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- Rotate when the file reaches 10MB -->
+            <maxFileSize>10MB</maxFileSize>
+            <!-- Keep up to 5 old log files -->
+            <maxHistory>5</maxHistory>
+            <totalSizeCap>50MB</totalSizeCap>
+            <fileNamePattern>${HOME}/CS6650Project/myApp%d{yyyy-MM-dd}%i.json</fileNamePattern>
+        </rollingPolicy>
+
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+        </encoder>
+    </appender>
+
+
+    <root level="info">
+        <appender-ref ref="ROLLING" />
+    </root>
+</configuration>
